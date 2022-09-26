@@ -1,0 +1,47 @@
+cameras:
+  - id: 0
+    images: ../Data/SYNTH2707/camera1/image
+    poses: ../Data/SYNTH2707/camera1/pose
+    detection: ../Data/SYNTH2707/camera1/detection
+    cam_calib: ../Data/SYNTH2707/camera1/intrinsic_pars_file.yaml
+    init_guess: ../Data/SYNTH2707/identity.csv
+    cam_gt: ../Data/SYNTH2707/camera1/gt_h2e.csv
+  - id: 1
+    images: ../Data/SYNTH2707/camera2/image
+    poses: ../Data/SYNTH2707/camera2/pose
+    detection: ../Data/SYNTH2707/camera2/detection
+    cam_calib: ../Data/SYNTH2707/camera2/intrinsic_pars_file.yaml
+    init_guess: ../Data/SYNTH2707/identity.csv
+    cam_gt: ../Data/SYNTH2707/camera2/gt_h2e.csv
+  - id: 2
+    images: ../Data/SYNTH2707/camera3/image
+    poses: ../Data/SYNTH2707/camera3/pose
+    detection: ../Data/SYNTH2707/camera3/detection
+    cam_calib: ../Data/SYNTH2707/camera3/intrinsic_pars_file.yaml
+    init_guess: ../Data/SYNTH2707/identity.csv
+    cam_gt: ../Data/SYNTH2707/camera3/gt_h2e.csv
+  - id: 3
+    images: ../Data/SYNTH2707/camera4/image
+    poses: ../Data/SYNTH2707/camera4/pose
+    detection: ../Data/SYNTH2707/camera4/detection
+    cam_calib: ../Data/SYNTH2707/camera4/intrinsic_pars_file.yaml
+    init_guess: ../Data/SYNTH2707/identity.csv
+    cam_gt: ../Data/SYNTH2707/camera4/gt_h2e.csv
+  - id: 4
+    images: ../Data/SYNTH2707/camera5/image
+    poses: ../Data/SYNTH2707/camera5/pose
+    detection: ../Data/SYNTH2707/camera5/detection
+    cam_calib: ../Data/SYNTH2707/camera5/intrinsic_pars_file.yaml
+    init_guess: ../Data/SYNTH2707/identity.csv
+    cam_gt: ../Data/SYNTH2707/camera5/gt_h2e.csv
+boards:
+  - id: 0
+    size_w: 4
+    size_h: 3
+    square_size: 0.05
+    init_guess: ../Data/SYNTH2707/identity.csv
+noise:
+  - id: 0
+    translation_noise: 0
+    rotation_noise: 0
+    pixel_noise: 1
