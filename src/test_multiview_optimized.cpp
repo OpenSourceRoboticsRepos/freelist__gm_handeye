@@ -403,16 +403,24 @@ int main( int argc, char **argv )
   float tot_avg_rpj_HORAUD = 0.0;
   float tot_avg_rpj_ANDREFF = 0.0;
   float tot_avg_rpj_DANIILIDIS = 0.0;
+  float tot_avg_rpj_SHAH = 0.0;
+  float tot_avg_rpj_LI = 0.0;
+
   double avg_terror_TSAI = 0.0;
   double avg_terror_PARK = 0.0;
   double avg_terror_HORAUD = 0.0;
   double avg_terror_ANDREFF = 0.0;
   double avg_terror_DANIILIDIS = 0.0;
+  double avg_terror_SHAH = 0.0;
+  double avg_terror_LI = 0.0;
+
   double avg_rerror_TSAI = 0.0;
   double avg_rerror_PARK = 0.0;
   double avg_rerror_HORAUD = 0.0;
   double avg_rerror_ANDREFF = 0.0;
   double avg_rerror_DANIILIDIS = 0.0;
+  double avg_rerror_SHAH = 0.0;
+  double avg_rerror_LI = 0.0;
 
 
   for ( int k = 0 ; k < num_cameras ; ++k )
@@ -430,6 +438,8 @@ int main( int argc, char **argv )
     float cam_avg_rpj_HORAUD = 0.0;
     float cam_avg_rpj_ANDREFF = 0.0;
     float cam_avg_rpj_DANIILIDIS = 0.0;
+    float cam_avg_rpj_SHAH = 0.0;
+    float cam_avg_rpj_LI = 0.0;
 
     vector<int> ids;
     for (int i=0; i < num_imgs; ++i)
@@ -477,8 +487,13 @@ int main( int argc, char **argv )
     // OTHERS METHODS CODE - START
     vector<Mat_<float>> R_gripper2base_vector(cam_img_ctr);
     vector<Mat_<float>> T_gripper2base_vector(cam_img_ctr);
+    vector<Mat_<float>> R_gripper2base_vector_inv(cam_img_ctr);
+    vector<Mat_<float>> T_gripper2base_vector_inv(cam_img_ctr);
+
     vector<Mat_<float>> R_target2cam_vector(cam_img_ctr);
     vector<Mat_<float>> T_target2cam_vector(cam_img_ctr);
+    vector<Mat_<float>> R_target2cam_vector_inv(cam_img_ctr);
+    vector<Mat_<float>> T_target2cam_vector_inv(cam_img_ctr);
 
     for (int i=0; i<cam_img_ctr; ++i)
     {
@@ -489,10 +504,16 @@ int main( int argc, char **argv )
       tfutils::transfMat2RotTras<float>(r_pose.inv(), r_vec_tmp, t_vec_tmp);
       R_gripper2base_vector[i] = r_vec_tmp.clone();
       T_gripper2base_vector[i] = t_vec_tmp.clone();
+      tfutils::transfMat2RotTras<float>(r_pose, r_vec_tmp, t_vec_tmp);
+      R_gripper2base_vector_inv[i] = r_vec_tmp.clone();
+      T_gripper2base_vector_inv[i] = t_vec_tmp.clone();
 
       tfutils::transfMat2RotTras<float>(bINcs_PnP_cv[k][ids[i]], r_vec_tmp, t_vec_tmp);
       R_target2cam_vector[i] = r_vec_tmp.clone();
-      T_target2cam_vector[i] =t_vec_tmp.clone();
+      T_target2cam_vector[i] = t_vec_tmp.clone();
+      tfutils::transfMat2RotTras<float>(bINcs_PnP_cv[k][ids[i]].inv(), r_vec_tmp, t_vec_tmp);
+      R_target2cam_vector_inv[i] = r_vec_tmp.clone();
+      T_target2cam_vector_inv[i] = t_vec_tmp.clone();
     }
 
     for (int i=0; i<cam_img_ctr; ++i)
@@ -507,7 +528,7 @@ int main( int argc, char **argv )
 
       tfutils::transfMat2RotTras<float>(bINcs_PnP_cv[k][ids[i]], r_vec_tmp, t_vec_tmp);
       R_target2cam_vector[i] = r_vec_tmp.clone();
-      T_target2cam_vector[i] =t_vec_tmp.clone();
+      T_target2cam_vector[i] = t_vec_tmp.clone();
     }
 
     Mat_<float> R_handeye0, T_handeye0, mat_handeye0;
@@ -731,6 +752,94 @@ int main( int argc, char **argv )
 
     // OTHERS METHODS CODE - END
 
+    // SHAH
+    Mat_<float> R_handeye5, T_handeye5, mat_handeye5, R_board_world5, T_board_world5;
+    cv::calibrateRobotWorldHandEye(R_target2cam_vector_inv, T_target2cam_vector_inv,
+                                   R_gripper2base_vector, T_gripper2base_vector,
+                                   R_handeye5, T_handeye5,
+                                   R_board_world5, T_board_world5,
+                                   cv::CALIB_ROBOT_WORLD_HAND_EYE_SHAH);
+
+    tfutils::rotMat2AngleAxis<float>(R_handeye5, r_vec);
+    tfutils::exp2TransfMat<float>(r_vec, T_handeye5, mat_handeye5);
+    mat_handeye5 = mat_handeye5.inv();
+
+    if (verbose) cout << "SHAH - Camera " << k << " handeye: " << endl;
+    if (debug) cout << mat_handeye5 << endl << endl;
+    tcp2board_opt_mat = robot_poses_mat_vec[ids[0]].inv() * mat_handeye5 * bINcs_PnP_cv[k][ids[0]];
+    for (int i=0; i<cam_img_ctr; ++i)
+    {
+      Mat_<float> total_transf_SHAH;
+      total_transf_SHAH = mat_handeye5.inv() * robot_poses_mat_vec[ids[i]] * tcp2board_opt_mat;
+      Mat_<float> total_transf_r_vec_SHAH, total_transf_t_vec_SHAH;
+      tfutils::transfMat2Exp<float>(total_transf_SHAH,
+                                    total_transf_r_vec_SHAH,
+                                    total_transf_t_vec_SHAH);
+      vector<Point2f> crn_pts_rpj_SHAH;
+      projectPoints (Mat(board_corners_3D_inv), total_transf_r_vec_SHAH, total_transf_t_vec_SHAH,
+                     cam_model_vector[k].cameraMatrix(),
+                     cam_model_vector[k].distorsionCoeff(), crn_pts_rpj_SHAH);
+      float rpj_SHAH = computeReprjError(dtection_crs_cv[k][ids[i]], crn_pts_rpj_SHAH);
+      cam_avg_rpj_SHAH += rpj_SHAH;
+    }
+    cam_avg_rpj_SHAH = cam_avg_rpj_SHAH/(1.0*cam_img_ctr);
+    tot_avg_rpj_SHAH += cam_avg_rpj_SHAH;
+    // Compute GT errors
+    t_optim = mat_handeye5.col(3);
+    t_gt = h2e_gt_vector[k].col(3);
+    t_error = norm(t_gt, t_optim, NORM_L2);
+    avg_terror_SHAH += t_error;
+    r_optim = mat_handeye5(cv::Rect(0,0,3,3));
+    r_gt = h2e_gt_vector[k](cv::Rect(0,0,3,3));
+    rot_diff;
+    subtract(r_gt, r_optim, rot_diff);
+    r_error_frobenius = frobeniusNorm(rot_diff);
+    avg_rerror_SHAH += r_error_frobenius;
+
+    // LI
+    Mat_<float> R_handeye6, T_handeye6, mat_handeye6, R_board_world6, T_board_world6;
+    cv::calibrateRobotWorldHandEye(R_target2cam_vector_inv, T_target2cam_vector_inv,
+                                   R_gripper2base_vector, T_gripper2base_vector,
+                                   R_handeye6, T_handeye6,
+                                   R_board_world6, T_board_world6,
+                                   cv::CALIB_ROBOT_WORLD_HAND_EYE_LI);
+
+    tfutils::rotMat2AngleAxis<float>(R_handeye6, r_vec);
+    tfutils::exp2TransfMat<float>(r_vec, T_handeye6, mat_handeye6);
+    mat_handeye6 = mat_handeye6.inv();
+
+    if (verbose) cout << "LI - Camera " << k << " handeye: " << endl;
+    if (debug) cout << mat_handeye6 << endl << endl;
+    tcp2board_opt_mat = robot_poses_mat_vec[ids[0]].inv() * mat_handeye6 * bINcs_PnP_cv[k][ids[0]];
+    for (int i=0; i<cam_img_ctr; ++i)
+    {
+      Mat_<float> total_transf_LI;
+      total_transf_LI = mat_handeye6.inv() * robot_poses_mat_vec[ids[i]] * tcp2board_opt_mat;
+      Mat_<float> total_transf_r_vec_LI, total_transf_t_vec_LI;
+      tfutils::transfMat2Exp<float>(total_transf_LI,
+                                    total_transf_r_vec_LI,
+                                    total_transf_t_vec_LI);
+      vector<Point2f> crn_pts_rpj_LI;
+      projectPoints (Mat(board_corners_3D_inv), total_transf_r_vec_LI, total_transf_t_vec_LI,
+                     cam_model_vector[k].cameraMatrix(),
+                     cam_model_vector[k].distorsionCoeff(), crn_pts_rpj_LI);
+      float rpj_LI = computeReprjError(dtection_crs_cv[k][ids[i]], crn_pts_rpj_LI);
+      cam_avg_rpj_LI += rpj_LI;
+    }
+    cam_avg_rpj_LI = cam_avg_rpj_LI/(1.0*cam_img_ctr);
+    tot_avg_rpj_LI += cam_avg_rpj_LI;
+    // Compute GT errors
+    t_optim = mat_handeye6.col(3);
+    t_gt = h2e_gt_vector[k].col(3);
+    t_error = norm(t_gt, t_optim, NORM_L2);
+    avg_terror_LI += t_error;
+    r_optim = mat_handeye6(cv::Rect(0,0,3,3));
+    r_gt = h2e_gt_vector[k](cv::Rect(0,0,3,3));
+    rot_diff;
+    subtract(r_gt, r_optim, rot_diff);
+    r_error_frobenius = frobeniusNorm(rot_diff);
+    avg_rerror_LI += r_error_frobenius;
+    // #############################################
 
     cam_avg_rpj = cam_avg_rpj/(1.0*cam_img_ctr);
     tot_avg_rpj += cam_avg_rpj;
@@ -791,13 +900,15 @@ int main( int argc, char **argv )
   avg_rerror_inter = avg_rerror_inter/num_cameras;
 
   if ( !(isnan(tot_avg_rpj_TSAI) || isnan(tot_avg_rpj_PARK) || isnan(tot_avg_rpj_HORAUD) ||
-       isnan(tot_avg_rpj_ANDREFF) || isnan(tot_avg_rpj_DANIILIDIS)) )
+         isnan(tot_avg_rpj_ANDREFF) || isnan(tot_avg_rpj_DANIILIDIS) || isnan(tot_avg_rpj_SHAH) || isnan(tot_avg_rpj_LI)) )
   {
     cout << "Rpj. Error TSAI: " << tot_avg_rpj_TSAI / (1.0*num_cameras) << endl;
     cout << "Rpj. Error PARK: " << tot_avg_rpj_PARK / (1.0*num_cameras) << endl;
     cout << "Rpj. Error HORAUD: " << tot_avg_rpj_HORAUD / (1.0*num_cameras) << endl;
     cout << "Rpj. Error ANDREFF: " << tot_avg_rpj_ANDREFF / (1.0*num_cameras) << endl;
-    cout << "Rpj. Error DANIILIDIS: " << tot_avg_rpj_DANIILIDIS / (1.0*num_cameras) << endl << endl;
+    cout << "Rpj. Error DANIILIDIS: " << tot_avg_rpj_DANIILIDIS / (1.0*num_cameras) << endl;
+    cout << "Rpj. Error SHAH: " << tot_avg_rpj_SHAH / (1.0*num_cameras) << endl;
+    cout << "Rpj. Error LI: " << tot_avg_rpj_LI / (1.0*num_cameras) << endl;
   }
 
   double avg_terror_TSAI_tot = avg_terror_TSAI / (1.0*num_cameras);
@@ -810,6 +921,10 @@ int main( int argc, char **argv )
   avg_terror_ANDREFF_tot = isnan(avg_terror_ANDREFF_tot) ? -1.0 : avg_terror_ANDREFF_tot;
   double avg_terror_DANIILIDIS_tot = avg_terror_DANIILIDIS / (1.0*num_cameras);
   avg_terror_DANIILIDIS_tot = isnan(avg_terror_DANIILIDIS_tot) ? -1.0 : avg_terror_DANIILIDIS_tot;
+  double avg_terror_SHAH_tot = avg_terror_SHAH / (1.0*num_cameras);
+  avg_terror_SHAH_tot = isnan(avg_terror_SHAH_tot) ? -1.0 : avg_terror_SHAH_tot;
+  double avg_terror_LI_tot = avg_terror_LI / (1.0*num_cameras);
+  avg_terror_LI_tot = isnan(avg_terror_LI_tot) ? -1.0 : avg_terror_LI_tot;
 
   double avg_rerror_TSAI_tot = avg_rerror_TSAI / (1.0*num_cameras);
   avg_rerror_TSAI_tot = isnan(avg_rerror_TSAI_tot) ? -1.0 : avg_rerror_TSAI_tot;
@@ -821,14 +936,20 @@ int main( int argc, char **argv )
   avg_rerror_ANDREFF_tot = isnan(avg_rerror_ANDREFF_tot) ? -1.0 : avg_rerror_ANDREFF_tot;
   double avg_rerror_DANIILIDIS_tot = avg_rerror_DANIILIDIS / (1.0*num_cameras);
   avg_rerror_DANIILIDIS_tot = isnan(avg_rerror_DANIILIDIS_tot) ? -1.0 : avg_rerror_DANIILIDIS_tot;
+  double avg_rerror_SHAH_tot = avg_rerror_SHAH / (1.0*num_cameras);
+  avg_rerror_SHAH_tot = isnan(avg_rerror_SHAH_tot) ? -1.0 : avg_rerror_SHAH_tot;
+  double avg_rerror_LI_tot = avg_rerror_LI / (1.0*num_cameras);
+  avg_rerror_LI_tot = isnan(avg_rerror_LI_tot) ? -1.0 : avg_rerror_LI_tot;
 
-  std::cout << "terror_graph_multi " << avg_terror << " rerror_graph_multi " << avg_rerror 
-  << " terror_graph_single " << avg_terror_inter << " terror_graph_single " << avg_rerror_inter
-  << " terror_TSAI " << avg_terror_TSAI_tot << " rerror_TSAI " << avg_rerror_TSAI_tot 
-  << " terror_PARK " << avg_terror_PARK_tot << " rerror_PARK " << avg_rerror_PARK_tot 
-  << " terror_HORAUD " << avg_terror_HORAUD_tot << " rerror_HORAUD " << avg_rerror_HORAUD_tot
-  << " terror_ANDREFF " << avg_terror_ANDREFF_tot << " rerror_ANDREFF " << avg_rerror_ANDREFF_tot 
-  << " terror_DANIILIDIS " << avg_terror_DANIILIDIS_tot << " rerror_DANIILIDIS " << avg_rerror_DANIILIDIS_tot << " " << std::endl;
+  std::cout << "terror_graph_multi " << avg_terror << " rerror_graph_multi " << avg_rerror
+            << " terror_graph_single " << avg_terror_inter << " terror_graph_single " << avg_rerror_inter
+            << " terror_TSAI " << avg_terror_TSAI_tot << " rerror_TSAI " << avg_rerror_TSAI_tot
+            << " terror_PARK " << avg_terror_PARK_tot << " rerror_PARK " << avg_rerror_PARK_tot
+            << " terror_HORAUD " << avg_terror_HORAUD_tot << " rerror_HORAUD " << avg_rerror_HORAUD_tot
+            << " terror_ANDREFF " << avg_terror_ANDREFF_tot << " rerror_ANDREFF " << avg_rerror_ANDREFF_tot
+            << " terror_DANIILIDIS " << avg_terror_DANIILIDIS_tot << " rerror_DANIILIDIS " << avg_rerror_DANIILIDIS_tot
+            << " terror_SHAH " << avg_terror_SHAH_tot << " rerror_SHAH " << avg_rerror_SHAH_tot
+            << " terror_LI " << avg_terror_LI_tot << " rerror_LI " << avg_rerror_LI_tot << " " << std::endl;
 
   return 0;
 }
