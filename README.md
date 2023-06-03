@@ -42,3 +42,6 @@ if you find this implementation and/or research helpful, please consider to cite
   year={2023}
 }
 ```
+
+## License
+Distributed under the BSD 2 License. See '''LICENSE''' for more information.
