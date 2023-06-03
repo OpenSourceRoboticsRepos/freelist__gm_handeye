@@ -30,3 +30,15 @@ python3 evaluation.py
 
 - Daniele Evangelista [daniele.evangelista@unipd.it](mailto:daniele.evangelista@unipd.it)
 - Emilio Olivastri [emilio.olivastri@phd.unipd.it](mailto:emilio.olivastri@phd.unipd.it)
+
+## Cite Us
+
+if you find this implementation and/or research helpful, please consider to cite:
+```
+@INPROCEEDINGS{eoamp_ICRA2023,
+  author={Evangelista, Daniele and Olivastri, Emilio and Allegro, Davide and Menegatti, Emanuele and Pretto, Alberto},
+  booktitle={2023 International Conference on Robotics and Automation (ICRA)},
+  title={A Graph-based Optimization Framework for Hand-Eye Calibration for Multi-Camera Setups},
+  year={2023}
+}
+```
